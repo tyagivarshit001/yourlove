@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Please Forgive Me — A Letter From the Heart</title>
+<style>
+  :root{
+    --rose:#ff6b96;
+    --deep:#0b1220;
+    --glass: rgba(255,255,255,0.06);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(800px 400px at 10% 10%, rgba(255,110,150,0.06), transparent),
+                linear-gradient(180deg,#071022 0%, #09162a 55%, #071225 100%);
+    color:#f6f8fb;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+  }
+
+  .wrap{ position:relative; width:100%; height:100vh; display:flex; align-items:center; justify-content:center; padding:28px; z-index:4 }
+  .card{
+    width:100%; max-width:920px; border-radius:18px; padding:26px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+    box-shadow: 0 30px 80px rgba(2,6,23,0.7);
+    position:relative; z-index:6; overflow:visible;
+    backdrop-filter: blur(6px) saturate(120%);
+  }
+  header{ text-align:center; margin-bottom:8px }
+  h1{ font-size:30px; margin:0; color:var(--rose); letter-spacing:0.6px }
+  .subtitle{ margin:6px 0 14px; color:rgba(255,255,255,0.85) }
+
+
+  #typeBox{ margin:8px auto 14px; max-width:820px; min-height:120px; text-align:left;
+           padding:18px; border-radius:12px; background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.03));
+           font-size:17px; line-height:1.6; color:rgba(255,255,255,0.95); box-shadow: 0 10px 24px rgba(2,6,23,0.45); }
+  .cursor{ display:inline-block; width:8px; background:var(--rose); margin-left:6px; vertical-align:bottom; animation: blink 900ms steps(2,end) infinite }
+  @keyframes blink{ 0%{opacity:1}50%{opacity:0}100%{opacity:1} }
+
+  .controls{ display:flex; gap:10px; align-items:center; justify-content:center; margin-top:14px; flex-wrap:wrap }
+  .btn{
+    padding:12px 18px; border-radius:12px; border:0; cursor:pointer; font-weight:700; font-size:15px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45); color:white;
+  }
+  .play{ background: linear-gradient(90deg,var(--rose), #ff8bb3) }
+  .forgive{ background: linear-gradient(90deg,#ffd1e3, var(--rose)); color:#220b16 }
+
+  .status{ margin-top:10px; font-size:13px; color:rgba(255,255,255,0.75); text-align:center }
+
+
+  #overlay{ position:fixed; inset:0; display:grid; place-items:center; pointer-events:none; z-index:80 }
+  #overlay .panel{ pointer-events:auto; width:94%; max-width:760px; margin:24px; padding:28px; border-radius:18px; text-align:center;
+    background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(255,245,247,0.98)); box-shadow:0 40px 100px rgba(2,6,23,0.7) }
+  .loveBig{ font-size:44px; font-weight:900; color:#ff2e63; text-shadow: 0 18px 80px rgba(255,90,130,0.12) }
+  .loveSub{ margin-top:8px; color:#333; font-weight:700 }
+
+
+  footer{ margin-top:12px; text-align:center; color:rgba(255,255,255,0.62); font-size:13px }
+
+
+  @media (max-width:780px){
+    .card{ padding:18px }
+    #typeBox{ min-height:120px; font-size:16px }
+    .loveBig{ font-size:32px }
+  }
+
+
+  #stars, #heartsLayer, #confettiLayer { position:fixed; inset:0; z-index:2; pointer-events:none }
+  .card{ position:relative; z-index:6 }
+</style>
+</head>
+<body>
+
+
+<canvas id="stars"></canvas>
+<canvas id="heartsLayer"></canvas>
+<canvas id="confettiLayer"></canvas>
+
+<div class="wrap" role="main">
+  <section class="card" aria-labelledby="mainTitle">
+    <header>
+      <h1 id="mainTitle">I am sorry — Please hear me out</h1>
+      <div class="subtitle">I made this for you. Please read this — it's from my heart.</div>
+    </header>
+
+    <article id="typeBox" aria-live="polite" aria-atomic="true">
+
+    </article>
+
+    <div class="controls" role="group" aria-label="Controls">
+      <button id="playBtn" class="btn play" aria-pressed="false">▶ Play Music</button>
+      <button id="forgiveBtn" class="btn forgive" aria-pressed="false">💔 Forgive Me?</button>
+    </div>
+
+    <div class="status" id="statusMsg">Tip: tap Play to start soft music. Then press "Forgive Me?" when you're ready.</div>
+
+    <footer>From <strong id="fromName">Varshit</strong> — I made this just for you.</footer>
+  </section>
+</div>
+
+
+<div id="overlay" aria-hidden="true" style="display:none;">
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="surTitle">
+    <div id="surTitle" class="loveBig">I LOVE YOU ❤️</div>
+    <div id="surSub" class="loveSub">Please forgive me — I will spend every day making it right.</div>
+    <div style="margin-top:18px">
+      <button id="closeBtn" class="btn play">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+const HER_NAME = "My Love my gungun";    
+const YOUR_NAME = "Varshit";  
+
+
+const APOLOGY_TEXT = `I'm truly sorry for hurting you. I take full responsibility for my mistake and I regret it deeply. Please forgive me — I promise to learn from this and be better for you. — ${YOUR_NAME}`;
+
+
+const typeBox = document.getElementById('typeBox');
+const playBtn = document.getElementById('playBtn');
+const forgiveBtn = document.getElementById('forgiveBtn');
+const statusMsg = document.getElementById('statusMsg');
+const overlay = document.getElementById('overlay');
+const closeBtn = document.getElementById('closeBtn');
+document.getElementById('fromName').textContent = YOUR_NAME;
+
+async function typeShortText(targetEl, text, charDelay = 18){
+  targetEl.innerHTML = '';
+  for(let i=0;i<text.length;i++){
+    targetEl.textContent += text[i];
+    await new Promise(r => setTimeout(r, charDelay));
+  }
+  const cursor = document.createElement('span'); cursor.className = 'cursor';
+  targetEl.appendChild(cursor);
+  setTimeout(()=> cursor.remove(), 1400);
+}
+
+typeShortText(typeBox, APOLOGY_TEXT, 22).catch(()=>{ typeBox.textContent = APOLOGY_TEXT; });
+
+
+const starCanvas = document.getElementById('stars');
+const heartsCanvas = document.getElementById('heartsLayer');
+const confettiCanvas = document.getElementById('confettiLayer');
+const sctx = starCanvas.getContext('2d');
+const hctx = heartsCanvas.getContext('2d');
+const cctx = confettiCanvas.getContext('2d');
+
+let W = starCanvas.width = heartsCanvas.width = confettiCanvas.width = innerWidth;
+let H = starCanvas.height = heartsCanvas.height = confettiCanvas.height = innerHeight;
+window.addEventListener('resize', ()=> {
+  W = starCanvas.width = heartsCanvas.width = confettiCanvas.width = innerWidth;
+  H = starCanvas.height = heartsCanvas.height = confettiCanvas.height = innerHeight;
+});
+
+
+const stars = Array.from({length:120}, () => ({
+  x: Math.random()*W, y: Math.random()*H, r: Math.random()*1.6 + 0.2, a: Math.random()*0.9 + 0.1, t: Math.random()*0.02+0.004
+}));
+function drawStars(){
+  sctx.clearRect(0,0,W,H);
+  for(const s of stars){
+    s.a += (Math.random()-0.5)*s.t;
+    if(s.a<0.08) s.a = 0.08; if(s.a>1) s.a=1;
+    sctx.beginPath();
+    sctx.fillStyle = `rgba(255,255,255,${s.a})`;
+    sctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    sctx.fill();
+  }
+  requestAnimationFrame(drawStars);
+}
+drawStars();
+
+
+const hearts = [];
+function spawnHeart(x,y,sz=10){
+  hearts.push({x,y, vx:(Math.random()-0.5)*1.6, vy: - (1.6 + Math.random()*2.6), rot: Math.random()*6, sz, life: 80 + Math.random()*120, hue: 330 + Math.random()*25});
+}
+setInterval(()=> spawnHeart(Math.random()*W, H+20, 12 + Math.random()*26), 700);
+
+function drawHearts(){
+  hctx.clearRect(0,0,W,H);
+  for(let i=hearts.length-1;i>=0;i--){
+    const h = hearts[i];
+    h.x += h.vx; h.y += h.vy; h.vy += 0.02; h.rot += 0.02; h.life--;
+    const s = h.sz * (0.4 + Math.max(0,h.life)/220);
+    hctx.save();
+    hctx.translate(h.x, h.y);
+    hctx.rotate(Math.sin(h.rot)*0.6);
+    hctx.beginPath();
+    const size = s/6;
+    hctx.moveTo(0, -size*12);
+    hctx.bezierCurveTo(-size*12, -size*20, -size*30, -size*2, 0, size*14);
+    hctx.bezierCurveTo(size*30, -size*2, size*12, -size*20, 0, -size*12);
+    hctx.closePath();
+    hctx.fillStyle = `hsla(${h.hue},85%,60%,${Math.max(0.12, h.life/220)})`;
+    hctx.fill();
+    hctx.restore();
+    if(h.life <= 0 || h.y < -90) hearts.splice(i,1);
+  }
+  requestAnimationFrame(drawHearts);
+}
+drawHearts();
+
+
+const confetti = [];
+function burstConfetti(cx, cy, n=60){
+  for(let i=0;i<n;i++){
+    confetti.push({x:cx, y:cy, vx:(Math.random()-0.5)*8, vy:(Math.random()-1.2)*8, s:4 + Math.random()*8, life:60 + Math.random()*80, hue: Math.random()*60 + 320});
+  }
+}
+function drawConfetti(){
+  cctx.clearRect(0,0,W,H);
+  for(let i=confetti.length-1;i>=0;i--){
+    const p = confetti[i];
+    p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.vx *= 0.998; p.life--;
+    cctx.save();
+    cctx.fillStyle = `hsl(${p.hue},75%,60%)`;
+    cctx.fillRect(p.x, p.y, p.s, p.s*0.6);
+    cctx.restore();
+    if(p.life <= 0 || p.y > H + 50) confetti.splice(i,1);
+  }
+  requestAnimationFrame(drawConfetti);
+}
+drawConfetti();
+
+document.addEventListener('click', e => {
+  for(let i=0;i<8;i++) spawnHeart(e.clientX + (Math.random()-0.5)*40, e.clientY + (Math.random()-0.5)*40, 6 + Math.random()*18);
+});
+
+
+let audioCtx, masterGain, isPlaying = false;
+function initAudio(){
+  if(audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = audioCtx.createGain(); masterGain.gain.value = 0.06; masterGain.connect(audioCtx.destination);
+
+
+  const base = 220;
+  const pattern = [0,4,7,11,7,4];
+  let running = true;
+  async function scheduleLoop(){
+    while(running){
+      const t0 = audioCtx.currentTime;
+      for(let i=0;i<pattern.length;i++){
+        const t = t0 + i * 0.36;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        const filt = audioCtx.createBiquadFilter();
+        osc.type = Math.random()>0.5 ? 'sine' : 'triangle';
+        filt.type = 'lowpass'; filt.frequency.value = 1000 + Math.random()*500;
+        osc.connect(filt); filt.connect(g); g.connect(masterGain);
+        const freq = base * Math.pow(2, pattern[i]/12) * (Math.random()*0.02 + 0.98);
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.08, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34 + Math.random()*0.18);
+        osc.start(t); osc.stop(t + 0.6);
+      }
+      await new Promise(r => setTimeout(r, 2800 + Math.random()*900));
+      if(!isPlaying) running = false;
+    }
+  }
+  isPlaying = true;
+  scheduleLoop();
+}
+function stopAudio(){
+  isPlaying = false;
+  try{ audioCtx && audioCtx.close(); audioCtx = null; }catch(e){}
+}
+
+
+playBtn.addEventListener('click', () => {
+  if(!audioCtx) { initAudio(); playBtn.textContent = "Music Playing 🎵"; playBtn.setAttribute('aria-pressed','true'); statusMsg.textContent = "Music is on — press Forgive Me when you're ready."; }
+  else { stopAudio(); playBtn.textContent = "Play Music"; playBtn.setAttribute('aria-pressed','false'); statusMsg.textContent = "Music paused."; }
+});
+
+['pointerdown','touchstart','keydown'].forEach(ev => {
+  window.addEventListener(ev, function once(){
+    try{ initAudio(); playBtn.textContent = "Music Playing 🎵"; playBtn.setAttribute('aria-pressed','true'); statusMsg.textContent = "Music is on — press Forgive Me when you're ready."; }catch(e){}
+    window.removeEventListener(ev, once);
+  }, {passive:true});
+});
+
+
+let forgiven = false;
+forgiveBtn.addEventListener('click', () => {
+  if(forgiven) return;
+  forgiven = true;
+  forgiveBtn.textContent = "🤍 Thank you — You forgave me";
+  forgiveBtn.setAttribute('aria-pressed','true');
+  statusMsg.textContent = "A little surprise for you...";
+
+
+  overlay.style.display = 'grid';
+  overlay.setAttribute('aria-hidden','false');
+ 
+  burstConfetti(W/2, H/2, 120);
+ 
+  for(let i=0;i<140;i++) spawnHeart(Math.random()*W, Math.random()*H*0.9, 8 + Math.random()*30);
+
+  document.getElementById('surTitle').textContent = `I LOVE YOU, ${HER_NAME.toUpperCase()} ❤️`;
+  document.getElementById('surSub').textContent = `From ${YOUR_NAME} — I will keep working to make us better.`;
+
+  try{
+    if(!audioCtx) initAudio();
+    const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.value = 880;
+    g.gain.value = 0.0001; o.connect(g); g.connect(masterGain || audioCtx.destination);
+    g.gain.exponentialRampToValueAtTime(0.2, audioCtx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.2);
+    o.start(); o.stop(audioCtx.currentTime + 1.2);
+  }catch(e){}
+});
+
+
+closeBtn.addEventListener('click', () => {
+  overlay.style.display = 'none';
+  overlay.setAttribute('aria-hidden','true');
+  statusMsg.textContent = "Thank you for reading. Be gentle with each other.";
+});
+
+
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && overlay.style.display === 'grid') closeBtn.click();
+});
+
+
+typeShortText(typeBox, APOLOGY_TEXT, 22).catch(()=>{ typeBox.textContent = APOLOGY_TEXT; });
+
+async function typeShortText(targetEl, text, charDelay = 18){
+  targetEl.innerHTML = '';
+  for(let i=0;i<text.length;i++){
+    targetEl.textContent += text[i];
+    await new Promise(r => setTimeout(r, charDelay));
+  }
+  const cursor = document.createElement('span'); cursor.className = 'cursor';
+  targetEl.appendChild(cursor);
+  setTimeout(()=> cursor.remove(), 1400);
+}
+
+</script>
+</body>
+</html>
